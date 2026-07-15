@@ -1,0 +1,36 @@
+# Python environments and bytecode
+.venv312/
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Local configuration
+config/.env
+!config/.env.example
+
+# Generated datasets, model weights, databases, images, and metrics
+data/
+datasets/
+weights/
+*.pt
+*.onnx
+*.engine
+*.db
+*.sqlite
+*.sqlite3
+images/
+runs/
+metrics/
+reports/
+outputs/
+
+# Test and tooling output
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Operating system and editor files
+.DS_Store
+Thumbs.db
+.vscode/

@@ -1,0 +1,42 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-defect_detection}
+      MYSQL_USER: ${MYSQL_USER:-defect_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-defect_password}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-local-root-password}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping -h localhost -u$$MYSQL_USER -p$$MYSQL_PASSWORD --silent",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-defect_user}:${MYSQL_PASSWORD:-defect_password}@mysql:3306/${MYSQL_DATABASE:-defect_detection}
+      MODEL_PATH: /app/artifacts/train/weights/best.pt
+      OUTPUT_DIR: /app/outputs
+      CONFIDENCE_THRESHOLD: "0.25"
+      MAX_UPLOAD_BYTES: "10485760"
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - ./artifacts:/app/artifacts:ro
+      - ./outputs:/app/outputs
+
+volumes:
+  mysql_data:

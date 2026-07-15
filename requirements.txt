@@ -1,0 +1,10 @@
+# PyTorch is installed separately with a CUDA-specific command; see task report.
+ultralytics==8.4.95
+opencv-python==4.13.0.92
+PyYAML==6.0.3
+python-dotenv==1.2.2
+fastapi==0.139.0
+uvicorn[standard]==0.51.0
+SQLAlchemy==2.0.51
+PyMySQL==1.2.0
+python-multipart==0.0.32

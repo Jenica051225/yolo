@@ -1,0 +1,4 @@
+# NVIDIA CUDA 12.6 PyTorch wheels, validated on Python 3.12.10 / RTX 2060.
+--index-url https://download.pytorch.org/whl/cu126
+torch==2.13.0+cu126
+torchvision==0.28.0+cu126
