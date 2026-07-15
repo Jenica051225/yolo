@@ -70,3 +70,16 @@
 - 绿灯：`& .venv312\Scripts\python.exe -m pytest tests/test_training_config.py::test_evaluator_rejects_data_config_other_than_neu_det tests/test_training_config.py::test_training_manifest_path_uses_custom_yaml_path_field tests/test_training_config.py::test_training_summary_hash_uses_custom_yaml_path_field -v`：3 passed。
 - 完整回归：`& .venv312\Scripts\python.exe -m pytest -v`：17 passed（12.68s）。
 - 本次仅修改脚本、测试和本报告；未重新训练、评估或运行基准，因此既有模型、指标和其他产物未被改写。
+
+## 审查 P1 回归修复（2026-07-15）
+
+- 根因：移除评估 CLI 的 `--data` 参数后，`main()` 仍读取 `args.data`，因此有效 checkpoint 的真实命令路径会在创建 YOLO 前触发 `AttributeError`；此前测试只覆盖了 `--help`。
+- 新增 `test_evaluator_main_uses_fixed_data_config_without_data_cli_arg`：通过 `sys.argv` 走完整 `parse_args()`/`main()` 路径，使用临时 `best.pt`、YOLO 替身和指标写入替身，断言评估参数及记录配置固定为 `configs/neu_det.yaml` 和 `split="test"`，且不写入真实指标产物。
+- 最小修复：`main()` 明确向 `build_evaluation_kwargs()` 传入 `DEFAULT_DATA`，不再访问不存在的 `args.data`。
+
+## 审查 P1 回归验证
+
+- 红灯：上述新测试在修复前按预期失败于 `scripts/evaluate.py:110`，错误为 `AttributeError: 'Namespace' object has no attribute 'data'`。
+- 绿灯：同一测试修复后通过。
+- 完整回归：`& .venv312\Scripts\python.exe -m pytest -v`：18 passed（12.81s）。
+- 未执行真实训练、评估或基准；既有训练、指标和预测产物均未被改写。

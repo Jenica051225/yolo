@@ -107,7 +107,7 @@ def main() -> None:
     if not checkpoint.is_file():
         raise FileNotFoundError(f"Checkpoint is missing: {checkpoint}")
 
-    evaluation_kwargs = build_evaluation_kwargs(data=args.data, device=device, imgsz=args.imgsz, batch=args.batch)
+    evaluation_kwargs = build_evaluation_kwargs(data=DEFAULT_DATA, device=device, imgsz=args.imgsz, batch=args.batch)
     config: dict[str, object] = {"command": [sys.executable, *sys.argv], **evaluation_kwargs}
     started = perf_counter()
     model = YOLO(str(checkpoint))

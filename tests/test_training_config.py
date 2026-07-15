@@ -74,6 +74,56 @@ def test_evaluator_rejects_data_config_other_than_neu_det(tmp_path: Path) -> Non
         evaluate.build_evaluation_kwargs(data=str(other_data))
 
 
+def test_evaluator_main_uses_fixed_data_config_without_data_cli_arg(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    checkpoint = tmp_path / "best.pt"
+    checkpoint.write_bytes(b"checkpoint")
+    observed: dict[str, object] = {}
+
+    class FakeYOLO:
+        def __init__(self, model_path: str) -> None:
+            observed["model_path"] = model_path
+
+        def val(self, **kwargs: object) -> SimpleNamespace:
+            observed["evaluation_kwargs"] = kwargs
+            return SimpleNamespace(results_dict={})
+
+    def fake_write_test_metrics(
+        metrics: object,
+        destination: Path,
+        *,
+        model_path: str,
+        elapsed_seconds: float,
+        config: dict[str, object],
+    ) -> dict[str, object]:
+        observed["metrics_destination"] = destination
+        observed["config"] = config
+        return {"split": "test"}
+
+    monkeypatch.setattr(evaluate, "YOLO", FakeYOLO)
+    monkeypatch.setattr(evaluate, "resolve_cuda_device", lambda device: device)
+    monkeypatch.setattr(evaluate, "write_test_metrics", fake_write_test_metrics)
+    monkeypatch.setattr(sys, "argv", ["evaluate.py", "--checkpoint", str(checkpoint)])
+
+    evaluate.main()
+
+    assert observed["model_path"] == str(checkpoint)
+    assert observed["evaluation_kwargs"] == {
+        "data": "configs/neu_det.yaml",
+        "device": "cuda:0",
+        "imgsz": 640,
+        "batch": 4,
+        "split": "test",
+        "project": str(Path("metrics").resolve()),
+        "name": "test_predictions",
+        "plots": True,
+    }
+    assert observed["config"] is not None
+    assert observed["config"]["data"] == "configs/neu_det.yaml"
+    assert observed["config"]["split"] == "test"
+
+
 def test_training_manifest_path_uses_custom_yaml_path_field(tmp_path: Path) -> None:
     dataset_root = tmp_path / "custom_dataset"
     manifest = dataset_root / "dataset_manifest.json"
