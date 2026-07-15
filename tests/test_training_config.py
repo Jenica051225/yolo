@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -63,6 +64,37 @@ def test_evaluation_kwargs_save_plots_under_metrics_test_predictions() -> None:
     assert kwargs["project"] == str(Path("metrics").resolve())
     assert kwargs["name"] == "test_predictions"
     assert kwargs["plots"] is True
+
+
+def test_evaluator_rejects_data_config_other_than_neu_det(tmp_path: Path) -> None:
+    other_data = tmp_path / "other_dataset.yaml"
+    other_data.write_text("path: /tmp/other_dataset\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="configs/neu_det.yaml"):
+        evaluate.build_evaluation_kwargs(data=str(other_data))
+
+
+def test_training_manifest_path_uses_custom_yaml_path_field(tmp_path: Path) -> None:
+    dataset_root = tmp_path / "custom_dataset"
+    manifest = dataset_root / "dataset_manifest.json"
+    manifest.parent.mkdir()
+    manifest.write_text('{"dataset": "custom"}\n', encoding="utf-8")
+    custom_data = tmp_path / "custom_dataset.yaml"
+    custom_data.write_text(f"path: {dataset_root.as_posix()}\n", encoding="utf-8")
+
+    assert train.resolve_dataset_manifest_path(custom_data) == manifest.resolve()
+    assert train._sha256(train.resolve_dataset_manifest_path(custom_data)) == train._sha256(manifest)
+
+
+def test_training_summary_hash_uses_custom_yaml_path_field(tmp_path: Path) -> None:
+    dataset_root = tmp_path / "custom_dataset"
+    manifest = dataset_root / "dataset_manifest.json"
+    manifest.parent.mkdir()
+    manifest.write_text('{"dataset": "custom"}\n', encoding="utf-8")
+    custom_data = tmp_path / "custom_dataset.yaml"
+    custom_data.write_text(f"path: {dataset_root.as_posix()}\n", encoding="utf-8")
+
+    assert train.dataset_manifest_sha256(custom_data) == hashlib.sha256(manifest.read_bytes()).hexdigest()
 
 
 @pytest.mark.parametrize("script", ["scripts/evaluate.py", "scripts/benchmark.py"])

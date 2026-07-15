@@ -11,6 +11,7 @@ from pathlib import Path
 from time import perf_counter
 
 import torch
+import yaml
 from ultralytics import YOLO
 
 
@@ -76,6 +77,39 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def resolve_dataset_manifest_path(data: str | Path) -> Path:
+    """Resolve the manifest named by a dataset YAML without assuming NEU-DET."""
+    data_path = Path(data).expanduser().resolve()
+    default_data_path = Path(DEFAULT_DATA).resolve()
+    if data_path == default_data_path:
+        dataset_root = (data_path.parent / ".." / "data" / "neu_det").resolve()
+    else:
+        if not data_path.is_file():
+            raise FileNotFoundError(f"Dataset YAML is missing: {data_path}")
+        config = yaml.safe_load(data_path.read_text(encoding="utf-8"))
+        if not isinstance(config, dict) or not isinstance(config.get("path"), str) or not config["path"].strip():
+            raise ValueError(
+                f"Custom dataset YAML {data_path} must define a non-empty 'path' field "
+                "to locate dataset_manifest.json."
+            )
+        configured_root = Path(config["path"]).expanduser()
+        dataset_root = (
+            configured_root.resolve()
+            if configured_root.is_absolute()
+            else (data_path.parent / configured_root).resolve()
+        )
+
+    manifest_path = dataset_root / "dataset_manifest.json"
+    if not manifest_path.is_file():
+        raise FileNotFoundError(f"Dataset manifest is missing: {manifest_path}")
+    return manifest_path
+
+
+def dataset_manifest_sha256(data: str | Path) -> str:
+    """Hash the manifest belonging to the selected dataset YAML."""
+    return _sha256(resolve_dataset_manifest_path(data))
+
+
 def _version(package: str) -> str:
     try:
         return importlib.metadata.version(package)
@@ -104,9 +138,7 @@ def main() -> None:
     train_kwargs = build_train_kwargs(
         data=args.data, device=device, imgsz=args.imgsz, batch=args.batch, epochs=args.epochs
     )
-    manifest_path = Path(args.data).parent.parent / "data" / "neu_det" / "dataset_manifest.json"
-    if not manifest_path.is_file():
-        raise FileNotFoundError(f"Dataset manifest is missing: {manifest_path}")
+    manifest_hash = dataset_manifest_sha256(args.data)
 
     started = perf_counter()
     model = YOLO(DEFAULT_MODEL)
@@ -122,7 +154,7 @@ def main() -> None:
         "gpu_name": torch.cuda.get_device_name(int(device.split(":", 1)[1])) if device.startswith("cuda:") else None,
         "training_config": {"model": DEFAULT_MODEL, **train_kwargs},
         "command": [sys.executable, *sys.argv],
-        "dataset_manifest_sha256": _sha256(manifest_path),
+        "dataset_manifest_sha256": manifest_hash,
         "best_model_relative_path": best_model.as_posix(),
         "elapsed_seconds": elapsed_seconds,
         "validation_metrics": _validation_metrics(results),

@@ -57,3 +57,16 @@
 ## 提交
 
 实现提交：`f2d99996abf0eafd90a9aebfb54f77fddf48631e`（`Add reproducible training evaluation scripts`）。本报告将在后续提交中保存。
+
+## 审查 P1 修复（2026-07-15）
+
+- 评估脚本不再提供 `--data` 覆盖项；`build_evaluation_kwargs()` 也会拒绝解析后不是 `configs/neu_det.yaml` 的任何路径，因此独立测试评估始终使用已登记的 NEU-DET 配置。
+- 训练脚本保留默认数据集的既有行为。传入其他数据 YAML 时，`resolve_dataset_manifest_path()` 读取该 YAML 的 `path` 字段，将其解析为绝对数据目录，并在该目录查找 `dataset_manifest.json`。缺失 YAML、缺失/空 `path` 或缺失 manifest 均会抛出包含对应路径的明确异常。
+- 训练摘要的 `dataset_manifest_sha256` 现在由 `dataset_manifest_sha256(args.data)` 在训练开始前取得，保证哈希来自实际选定 YAML 所指向的数据目录，而不是固定的 `data/neu_det`。
+
+## 审查 P1 验证
+
+- 红灯：新增评估配置回归测试和自定义 YAML manifest 路径回归测试后，运行 2 项测试得到预期失败：评估端未抛出 `ValueError`，训练端缺少 `resolve_dataset_manifest_path`。随后为摘要哈希增加专门测试，得到预期 `AttributeError`（缺少 `dataset_manifest_sha256`）。
+- 绿灯：`& .venv312\Scripts\python.exe -m pytest tests/test_training_config.py::test_evaluator_rejects_data_config_other_than_neu_det tests/test_training_config.py::test_training_manifest_path_uses_custom_yaml_path_field tests/test_training_config.py::test_training_summary_hash_uses_custom_yaml_path_field -v`：3 passed。
+- 完整回归：`& .venv312\Scripts\python.exe -m pytest -v`：17 passed（12.68s）。
+- 本次仅修改脚本、测试和本报告；未重新训练、评估或运行基准，因此既有模型、指标和其他产物未被改写。

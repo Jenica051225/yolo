@@ -22,6 +22,15 @@ def validate_split(split: str) -> str:
     return split
 
 
+def validate_evaluation_data(data: str) -> str:
+    """Keep independent evaluation bound to the registered NEU-DET config."""
+    if Path(data).expanduser().resolve() != Path(DEFAULT_DATA).resolve():
+        raise ValueError(
+            f"Independent evaluation only permits {DEFAULT_DATA!r}; got {data!r}."
+        )
+    return DEFAULT_DATA
+
+
 def build_evaluation_kwargs(
     *,
     data: str = DEFAULT_DATA,
@@ -30,6 +39,7 @@ def build_evaluation_kwargs(
     batch: int = DEFAULT_BATCH,
 ) -> dict[str, object]:
     """Build evaluation arguments that retain plots in the required metrics directory."""
+    data = validate_evaluation_data(data)
     return {
         "data": data,
         "device": device,
@@ -82,7 +92,6 @@ def write_test_metrics(
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint", required=True, help="Path to a trained best.pt checkpoint.")
-    parser.add_argument("--data", default=DEFAULT_DATA)
     parser.add_argument("--device", default=DEFAULT_DEVICE)
     parser.add_argument("--imgsz", type=int, default=DEFAULT_IMGSZ)
     parser.add_argument("--batch", type=int, default=DEFAULT_BATCH)
