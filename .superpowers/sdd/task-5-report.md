@@ -53,6 +53,10 @@ The final API log contained clean startup plus successful GET/POST/annotation/hi
 
 Result: `14 passed in 1.49s`.
 
+## Fresh-clone model preflight
+
+`README.md` now states that the repository does not contain or version-control trained weights. Before Compose can serve inference, a new environment must either run `scripts/prepare_dataset.py` followed by `scripts/train.py`, or obtain a trusted artifact package, place `best.pt` at `artifacts/train/weights/best.pt`, and compare its SHA-256 with the package publisher's value. It also documents `curl.exe -i http://localhost:8000/health`: `200` with `"model":true` is required for inference; `503` with `"model":false` is the expected state when the checkpoint is absent.
+
 ## Commit
 
 Commit hash: `a16df9e1da00c46c0d4e660ecd9c8b38536470f9` (amended below to include this report update)

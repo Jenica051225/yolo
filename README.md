@@ -52,6 +52,28 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000
 
 Docker 镜像通过 `requirements-cpu.txt` 从官方 CPU PyTorch 索引安装固定版本 `torch==2.7.1+cpu` 和 `torchvision==0.22.1+cpu`；CUDA 训练依赖保持在宿主机环境中。
 
+### 全新克隆的模型前置条件
+
+仓库**不包含或版本管理**训练权重。启动 Compose 前，宿主机必须已有可读的 `artifacts/train/weights/best.pt`；Compose 只会将该路径只读挂载进容器。
+
+选择以下其中一种方式准备工件：
+
+1. 在受 CUDA 支持的训练环境中准备数据并训练：
+
+   ```powershell
+   .\.venv312\Scripts\python.exe scripts\prepare_dataset.py
+   .\.venv312\Scripts\python.exe scripts\train.py
+   ```
+
+2. 从受信任的工件包将 `best.pt` 放到 `artifacts/train/weights/best.pt`，并将以下哈希与该工件包发布方提供的 SHA-256 值核对：
+
+   ```powershell
+   Test-Path artifacts/train/weights/best.pt
+   Get-FileHash artifacts/train/weights/best.pt -Algorithm SHA256
+   ```
+
+确认模型就绪后启动并验证：
+
 ```powershell
 docker compose build api
 docker compose up -d
@@ -60,6 +82,12 @@ docker compose logs --no-color api
 docker compose ps
 docker compose down
 ```
+
+```powershell
+curl.exe -i http://localhost:8000/health
+```
+
+只有响应为 `200` 且包含 `"model":true` 时才可执行推理。若未按上述任一方式提供 `best.pt`，`/health` 返回 `503` 与 `"model":false` 是预期行为；这不表示 Compose 或数据库启动失败。
 
 如果宿主机的 8000 端口已被其他服务占用，可仅覆盖宿主机映射端口（容器内 API 仍为 8000）：`$env:API_PORT=8002; docker compose up -d`，随后将冒烟脚本的 `--base-url` 改为 `http://localhost:8002`。
 
