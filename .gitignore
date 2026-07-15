@@ -22,6 +22,7 @@ images/
 runs/
 metrics/
 reports/
+outputs/
 
 # Test and tooling output
 .pytest_cache/
