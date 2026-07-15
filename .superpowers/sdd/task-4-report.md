@@ -31,3 +31,16 @@
 - `GET /api/v1/detections`：`200`，`total=1`。
 
 该冒烟没有构造真实 YOLO；真实模型与 Compose 场景的验证仍按计划留给 Task 5。
+
+## 审查修复追加记录
+
+- P1：SQLite 默认关闭外键约束，直接 SQL 删除 `DetectionJob` 时会留下 `DetectionBox`。已为每个 SQLite 连接注册 `PRAGMA foreign_keys=ON`，并使用应用自身的真实 SQLite 引擎执行 SQL 父记录删除，验证子记录数为 0。
+- P2：旧校验只检查图像可解码，因此 PNG 字节搭配 `image/jpeg` 会被接受。已将 Pillow 实际识别的 `JPEG`/`PNG` 格式映射为 MIME 类型并与声明值比较；不匹配返回 422，且不持久化任务。
+- 已增加审查建议覆盖：超出限制的上传被 422 拒绝；成功响应返回的 `/outputs/...` 通过实际 GET 返回标注图字节。
+
+### 审查修复验证
+
+- 红灯：新增测试修复前为 9 passed, 2 failed：MIME 伪装获得 201，直接删除父记录后残留 1 条 box。
+- 绿灯：` .venv312\\Scripts\\python.exe -m pytest tests/test_api.py -v`：11 passed。
+- 全量：` .venv312\\Scripts\\python.exe -m pytest -v`：29 passed。
+- 静态检查：` .venv312\\Scripts\\python.exe -m ruff check app tests`：All checks passed。

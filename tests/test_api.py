@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, delete, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import Settings
 from app.main import create_app
-from app.models import DetectionJob
+from app.models import DetectionBox, DetectionJob
 from app.services.inference import InferenceBox, InferenceResult
 
 
@@ -132,6 +132,25 @@ def test_rejects_undecodable_image_before_calling_model(
     assert _persisted_jobs(settings) == []
 
 
+def test_rejects_png_payload_declared_as_jpeg(client: TestClient, settings: Settings) -> None:
+    response = client.post(
+        "/api/v1/detections",
+        files={"file": ("disguised.jpg", PNG_BYTES, "image/jpeg")},
+    )
+
+    assert response.status_code == 422
+    assert _persisted_jobs(settings) == []
+
+
+def test_rejects_oversize_image_before_calling_model(client: TestClient, settings: Settings) -> None:
+    settings.max_upload_bytes = len(PNG_BYTES) - 1
+
+    response = _upload(client)
+
+    assert response.status_code == 422
+    assert _persisted_jobs(settings) == []
+
+
 def test_successful_upload_returns_and_persists_fake_detection(
     client: TestClient, settings: Settings
 ) -> None:
@@ -165,6 +184,22 @@ def test_successful_upload_returns_and_persists_fake_detection(
     assert len(jobs[0].boxes) == 1
     assert jobs[0].boxes[0].class_name == "patches"
     assert (settings.output_dir / body["annotated_image_url"].removeprefix("/outputs/")).is_file()
+
+    annotated_response = client.get(body["annotated_image_url"])
+    assert annotated_response.status_code == 200
+    assert annotated_response.content == PNG_BYTES
+
+
+def test_database_level_delete_cascades_to_detection_boxes(client: TestClient) -> None:
+    response = _upload(client)
+    assert response.status_code == 201
+
+    engine = client.app.state.database.engine
+    with engine.begin() as connection:
+        connection.execute(delete(DetectionJob).where(DetectionJob.id == response.json()["id"]))
+        remaining_boxes = connection.scalar(select(func.count()).select_from(DetectionBox))
+
+    assert remaining_boxes == 0
 
 
 def test_history_is_newest_first_and_paged(client: TestClient) -> None:

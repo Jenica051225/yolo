@@ -26,6 +26,7 @@ from app.services.repository import create_completed_job, create_failed_job, lis
 
 
 ALLOWED_CONTENT_TYPES = {"image/jpeg": ".jpg", "image/png": ".png"}
+IMAGE_FORMAT_CONTENT_TYPES = {"JPEG": "image/jpeg", "PNG": "image/png"}
 
 
 def _output_url(output_dir: Path, file_path: str | Path | None) -> str | None:
@@ -55,14 +56,17 @@ def _history_item(settings: Settings, job: DetectionJob) -> DetectionHistoryItem
     )
 
 
-def _validate_image(content: bytes) -> None:
+def _validate_image(content: bytes, content_type: str) -> None:
     if not content:
         raise HTTPException(status_code=422, detail="Image upload is empty")
     try:
         with Image.open(BytesIO(content)) as image:
+            actual_content_type = IMAGE_FORMAT_CONTENT_TYPES.get(image.format or "")
             image.verify()
     except (UnidentifiedImageError, OSError, SyntaxError, ValueError) as exc:
         raise HTTPException(status_code=422, detail="Image upload is not decodable") from exc
+    if actual_content_type != content_type:
+        raise HTTPException(status_code=422, detail="Image content does not match declared content type")
 
 
 def create_app(
@@ -105,7 +109,7 @@ def create_app(
         payload = await file.read(settings.max_upload_bytes + 1)
         if len(payload) > settings.max_upload_bytes:
             raise HTTPException(status_code=422, detail="Image upload exceeds maximum size")
-        _validate_image(payload)
+        _validate_image(payload, content_type)
 
         original_filename = Path(file.filename or "upload").name
         token = uuid4().hex
