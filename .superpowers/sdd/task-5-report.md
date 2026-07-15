@@ -3,7 +3,7 @@
 ## Deliverables
 
 - `Dockerfile` installs pinned CPU PyTorch dependencies, runs as the `app` user, and starts `uvicorn app.main:app --host 0.0.0.0 --port 8000`.
-- `compose.yaml` uses MySQL 8.4 with a named `mysql_data` volume and healthcheck. The API waits for health, mounts `./artifacts` read-only, writes `./outputs`, and points at `/app/artifacts/train/weights/best.pt`.
+- `compose.yaml` uses MySQL 8.4 with a named `mysql_data` volume and healthcheck. The API waits for health, mounts `./artifacts` read-only, writes `./outputs`, serves only `./outputs/annotated` at `/outputs/annotated/...`, and points at `/app/artifacts/train/weights/best.pt`.
 - `scripts/smoke_test.py` waits for health, uploads a JPEG/PNG, requires completed status, a nonempty box list and annotation URL, fetches the annotation, and verifies history.
 - `README.md` and `docs/interview-demo.md` document the evidence, safe metric wording, deployment procedure, and Chinese three-minute demonstration.
 

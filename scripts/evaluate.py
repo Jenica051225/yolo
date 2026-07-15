@@ -101,7 +101,7 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
-    split = validate_split(args.split)
+    validate_split(args.split)
     device = resolve_cuda_device(args.device)
     checkpoint = Path(args.checkpoint)
     if not checkpoint.is_file():

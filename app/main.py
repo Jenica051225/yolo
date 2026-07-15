@@ -44,7 +44,6 @@ def _history_item(settings: Settings, job: DetectionJob) -> DetectionHistoryItem
         id=job.id,
         original_filename=job.original_filename,
         content_type=job.content_type,
-        source_path=job.source_path,
         annotated_image_url=_output_url(settings.output_dir, job.annotated_path),
         model_path=job.model_path,
         latency_ms=job.latency_ms,
@@ -91,7 +90,11 @@ def create_app(
     app.state.settings = settings
     app.state.database = database
     app.state.inference_service = service
-    app.mount("/outputs", StaticFiles(directory=settings.output_dir, check_dir=False), name="outputs")
+    app.mount(
+        "/outputs/annotated",
+        StaticFiles(directory=settings.output_dir / "annotated", check_dir=False),
+        name="annotated-outputs",
+    )
 
     @app.get("/health", response_model=HealthResponse)
     def health() -> HealthResponse | JSONResponse:

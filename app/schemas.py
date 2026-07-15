@@ -31,7 +31,6 @@ class DetectionHistoryItem(BaseModel):
     id: int
     original_filename: str
     content_type: str
-    source_path: str
     annotated_image_url: str | None
     model_path: str
     latency_ms: float | None

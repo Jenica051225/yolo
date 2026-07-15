@@ -73,7 +73,7 @@ curl.exe -X POST http://localhost:8000/api/v1/detections -F "file=@data/neu_det/
 curl.exe "http://localhost:8000/api/v1/detections?page=1&page_size=20"
 ```
 
-`POST /api/v1/detections` 返回作业 ID、真实模型路径、延迟、检测框和 `/outputs/...` 标注图 URL。`GET /api/v1/detections` 返回分页历史记录。
+`POST /api/v1/detections` 返回作业 ID、真实模型路径、延迟、检测框和 `/outputs/annotated/...` 标注图 URL。`GET /api/v1/detections` 返回不包含本地源文件路径的分页历史记录。
 
 ## 证据位置
 
@@ -81,7 +81,7 @@ curl.exe "http://localhost:8000/api/v1/detections?page=1&page_size=20"
 - 训练配置和时长：`artifacts/train/training_summary.json`
 - 独立测试指标：`metrics/test_metrics.json`
 - 测试预测可视化：`metrics/test_predictions/`
-- 推理上传及标注图：`outputs/uploads/`、`outputs/annotated/`
+- 推理原图：`outputs/uploads/`（仅服务端保存，不通过 HTTP 公开）；标注图：`outputs/annotated/`（仅通过 `/outputs/annotated/...` 公开）
 - 容器端到端检查：`scripts/smoke_test.py`
 
 ## 限制

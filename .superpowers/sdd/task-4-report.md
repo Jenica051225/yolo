@@ -44,3 +44,9 @@
 - 绿灯：` .venv312\\Scripts\\python.exe -m pytest tests/test_api.py -v`：11 passed。
 - 全量：` .venv312\\Scripts\\python.exe -m pytest -v`：29 passed。
 - 静态检查：` .venv312\\Scripts\\python.exe -m ruff check app tests`：All checks passed。
+
+## 最终审查修复：路径隔离与最小公开面
+
+- 历史响应模式与映射已移除 `source_path`，原始上传路径只保留在服务端持久化记录中。
+- 静态服务只挂载 `outputs/annotated` 到 `/outputs/annotated`；`outputs/uploads` 仍用于推理输入，不再有 HTTP 公开路由。
+- 回归测试先后验证历史 JSON 不包含 `source_path`、标注图 URL 仍为 200、尝试读取 `/outputs/uploads/<file>` 不是 200。

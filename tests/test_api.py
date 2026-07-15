@@ -190,6 +190,25 @@ def test_successful_upload_returns_and_persists_fake_detection(
     assert annotated_response.content == PNG_BYTES
 
 
+def test_history_response_does_not_expose_source_path(client: TestClient) -> None:
+    assert _upload(client).status_code == 201
+
+    response = client.get("/api/v1/detections")
+
+    assert response.status_code == 200
+    assert "source_path" not in response.json()["items"][0]
+
+
+def test_static_outputs_only_serves_annotated_images(client: TestClient, settings: Settings) -> None:
+    response = _upload(client)
+    assert response.status_code == 201
+    job = _persisted_jobs(settings)[0]
+
+    assert client.get(response.json()["annotated_image_url"]).status_code == 200
+    source_filename = Path(job.source_path).name
+    assert client.get(f"/outputs/uploads/{source_filename}").status_code != 200
+
+
 def test_database_level_delete_cascades_to_detection_boxes(client: TestClient) -> None:
     response = _upload(client)
     assert response.status_code == 201
